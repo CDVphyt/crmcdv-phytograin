@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRM Phytograin</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f0; color: #1a2e1a; min-height: 100vh; padding: 24px 16px; }
+header { text-align: center; margin-bottom: 28px; }
+header h1 { font-size: 22px; font-weight: 700; color: #1a5c1a; }
+header p { font-size: 13px; color: #557055; margin-top: 4px; }
+.tabs { display: flex; gap: 8px; margin-bottom: 20px; justify-content: center; flex-wrap: wrap; }
+.tab { padding: 8px 20px; border-radius: 20px; border: 2px solid #1a5c1a; background: transparent; color: #1a5c1a; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+.tab.active { background: #1a5c1a; color: #fff; }
+.card { background: #fff; border-radius: 12px; padding: 20px; max-width: 580px; margin: 0 auto; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+.form-group { margin-bottom: 13px; }
+label { display: block; font-size: 11px; font-weight: 700; color: #557055; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+input, select { width: 100%; padding: 9px 12px; border: 1.5px solid #d0ddd0; border-radius: 8px; font-size: 14px; color: #1a2e1a; background: #f8fbf8; outline: none; }
+input:focus, select:focus { border-color: #1a5c1a; background: #fff; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.montant-display { background: #eaf5ea; border: 1.5px solid #1a5c1a; border-radius: 8px; padding: 10px 14px; font-size: 18px; font-weight: 700; color: #1a5c1a; text-align: center; }
+.marge-display { border-radius: 8px; padding: 10px 14px; font-size: 16px; font-weight: 700; text-align: center; }
+.marge-ok { background: #eaf5ea; border: 1.5px solid #1a5c1a; color: #1a5c1a; }
+.marge-warn { background: #fff3cd; border: 1.5px solid #e6a817; color: #856404; }
+.marge-bad { background: #f8d7da; border: 1.5px solid #dc3545; color: #721c24; }
+.btn-submit { width: 100%; padding: 13px; background: #1a5c1a; color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+.btn-submit:hover { background: #134d13; }
+.btn-submit:disabled { background: #aaa; cursor: not-allowed; }
+.toast { display: none; margin-top: 14px; padding: 12px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; text-align: center; }
+.toast.success { background: #d4edda; color: #155724; display: block; }
+.toast.error { background: #f8d7da; color: #721c24; display: block; }
+.section-hidden { display: none; }
+.autocomplete-wrapper { position: relative; }
+.autocomplete-list { position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1.5px solid #1a5c1a; border-radius: 8px; max-height: 220px; overflow-y: auto; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+.autocomplete-item { padding: 9px 12px; cursor: pointer; font-size: 14px; border-bottom: 1px solid #f0f4f0; }
+.autocomplete-item:hover { background: #eaf5ea; }
+.autocomplete-item span { font-size: 11px; color: #888; margin-left: 6px; display:block; }
+.section-title { font-size: 12px; font-weight: 700; color: #1a5c1a; text-transform: uppercase; letter-spacing: 0.5px; margin: 16px 0 10px; border-bottom: 1px solid #eaf5ea; padding-bottom: 6px; }
+.subtabs { display:flex; gap:8px; margin-bottom:14px; }
+.subtab { flex:1; padding:8px; border-radius:8px; border:1.5px solid #1a5c1a; background:#fff; color:#1a5c1a; font-weight:700; font-size:13px; cursor:pointer; }
+.subtab.active { background:#1a5c1a; color:#fff; }
+.edit-hint { font-size: 12px; color: #557055; text-align:center; margin-bottom: 10px; }
+.product-line { border: 1.5px solid #d0ddd0; border-radius: 10px; padding: 12px; margin-bottom: 12px; position: relative; background:#f8fbf8; }
+.product-line .line-marge { font-size:12px; font-weight:700; padding:4px 8px; border-radius:6px; display:inline-block; margin-top:4px; }
+.btn-remove-line { position:absolute; top:8px; right:8px; background:#f8d7da; color:#721c24; border:none; border-radius:6px; width:24px; height:24px; font-weight:700; cursor:pointer; }
+.btn-add-line { width:100%; padding:10px; background:#eaf5ea; color:#1a5c1a; border:1.5px dashed #1a5c1a; border-radius:8px; font-weight:700; font-size:14px; cursor:pointer; margin-bottom:14px; }
+</style>
+</head>
+<body>
+
+<header>
+ <h1>🌱 CRM Phytograin</h1>
+ <p>Saisie rapide → Google Sheets</p>
+</header>
+
+<div class="tabs">
+ <button class="tab active" onclick="switchTab('devis', this)">📋 Devis</button>
+ <button class="tab" onclick="switchTab('client', this)">👥 Client</button>
+ <button class="tab" onclick="switchTab('modifier', this)">✏️ Modifier</button>
+</div>
+
+<!-- DEVIS (création) -->
+<div id="section-devis" class="card">
+ <div class="section-title">Identification</div>
+ <div class="row2">
+ <div class="form-group"><label>N° Devis</label><input type="text" id="d-numero" placeholder="DEV-2026-006" /></div>
+ <div class="form-group"><label>Date devis</label><input type="date" id="d-date_devis" /></div>
+ </div>
+ <div class="form-group">
+ <label>Client</label>
+ <div class="autocomplete-wrapper">
+ <input type="text" id="d-client-search" placeholder="Tapez un nom ou exploitation..." oninput="filterClients()" onblur="hideListDelayed()" autocomplete="off" />
+ <div class="autocomplete-list" id="client-list" style="display:none;"></div>
+ </div>
+ <input type="hidden" id="d-id_client" />
+ <input type="hidden" id="d-exploitation" />
+ </div>
+ <div class="section-title">Produits</div>
+ <div id="lines-container"></div>
+ <button type="button" class="btn-add-line" onclick="addProductLine()">+ Ajouter un produit</button>
+
+ <div class="montant-display" id="d-total-vente" style="margin:16px 0;">Total vente HT : — €</div>
+
+ <div class="section-title">Devis</div>
+ <div class="row2">
+ <div class="form-group"><label>Statut</label>
+ <select id="d-statut"><option>Proposition</option><option>Envoyé</option><option>En attente</option><option>En cours</option><option>Accepté</option><option>Refusé</option></select>
+ </div>
+ <div class="form-group"><label>Date relance</label><input type="date" id="d-date_relance" /></div>
+ </div>
+ <div class="form-group"><label>Notes</label><input type="text" id="d-notes" placeholder="Remarques..." /></div>
+ <button class="btn-submit" onclick="submitDevis()">Ajouter dans Sheets →</button>
+ <div class="toast" id="toast-devis"></div>
+</div>
+
+<!-- CLIENT (création) -->
+<div id="section-client" class="card section-hidden">
+ <div class="row2">
+ <div class="form-group"><label>ID Client</label><input type="text" id="c-id_client" placeholder="CLI007" /></div>
+ <div class="form-group"><label>Statut</label><select id="c-statut"><option>Client actif</option><option>Prospect</option><option>Inactif</option></select></div>
+ </div>
+ <div class="row2">
+ <div class="form-group"><label>Nom / Prénom</label><input type="text" id="c-nom" placeholder="Dupont Jean" /></div>
+ <div class="form-group"><label>Exploitation</label><input type="text" id="c-exploitation" placeholder="EARL Dupont" /></div>
+ </div>
+ <div class="row2">
+ <div class="form-group"><label>Téléphone</label><input type="text" id="c-telephone" placeholder="06 XX XX XX XX" /></div>
+ <div class="form-group"><label>Email</label><input type="email" id="c-email" placeholder="contact@earl.fr" /></div>
+ </div>
+ <div class="row2">
+ <div class="form-group"><label>Commune</label><input type="text" id="c-commune" placeholder="Compiègne" /></div>
+ <div class="form-group"><label>Surface (ha)</label><input type="number" id="c-surface" placeholder="180" /></div>
+ </div>
+ <div class="form-group"><label>Cultures principales</label><input type="text" id="c-cultures" placeholder="Betterave, PDT, Blé" /></div>
+ <div class="row2">
+ <div class="form-group"><label>Source</label><select id="c-source"><option>Prospection</option><option>Recommandation</option><option>Terrain</option><option>Ancien client</option><option>Autre</option></select></div>
+ <div class="form-group"><label>Date 1er contact</label><input type="date" id="c-date_contact" /></div>
+ </div>
+ <div class="form-group"><label>Notes</label><input type="text" id="c-notes" placeholder="Remarques..." /></div>
+ <button class="btn-submit" onclick="submitClient()">Ajouter dans Sheets →</button>
+ <div class="toast" id="toast-client"></div>
+</div>
+
+<!-- MODIFIER (édition) -->
+<div id="section-modifier" class="card section-hidden">
+ <div class="subtabs">
+ <button class="subtab active" id="subtab-devis" onclick="switchModifierType('devis')">📋 Devis</button>
+ <button class="subtab" id="subtab-relance" onclick="switchModifierType('relance')">📞 Relance</button>
+ </div>
+
+ <div class="form-group">
+ <label>Rechercher</label>
+ <div class="autocomplete-wrapper">
+ <input type="text" id="m-search" placeholder="N° devis, client, exploitation..." oninput="filterModifierList()" autocomplete="off" />
+ <div class="autocomplete-list" id="modifier-list" style="display:none;"></div>
+ </div>
+ </div>
+ <div class="edit-hint" id="modifier-hint">Tape pour chercher un dossier existant, puis sélectionne-le pour le modifier.</div>
+
+ <!-- Formulaire édition DEVIS -->
+ <div id="edit-devis" class="section-hidden">
+ <input type="hidden" id="ed-row" />
+ <div class="form-group"><label>N° Devis</label><input type="text" id="ed-numero" disabled /></div>
+ <div class="row2">
+ <div class="form-group"><label>Statut</label>
+ <select id="ed-statut"><option>Proposition</option><option>Envoyé</option><option>En attente</option><option>En cours</option><option>Accepté</option><option>Refusé</option></select>
+ </div>
+ <div class="form-group"><label>Date relance</label><input type="date" id="ed-date_relance" /></div>
+ </div>
+ <div class="row3">
+ <div class="form-group"><label>Qté</label><input type="number" id="ed-qte" oninput="calcEdit()" /></div>
+ <div class="form-group"><label>Prix achat HT</label><input type="number" step="0.01" id="ed-prix_achat" oninput="calcEdit()" /></div>
+ <div class="form-group"><label>Prix vente HT</label><input type="number" step="0.01" id="ed-prix_vente" oninput="calcEdit()" /></div>
+ </div>
+ <div class="marge-display" id="ed-marge" style="margin-bottom:13px;">— %</div>
+ <div class="form-group"><label>Notes</label><input type="text" id="ed-notes" /></div>
+ <button class="btn-submit" onclick="submitEditDevis()">Enregistrer la modification →</button>
+ <div class="toast" id="toast-edit-devis"></div>
+ </div>
+
+ <!-- Formulaire édition RELANCE -->
+ <div id="edit-relance" class="section-hidden">
+ <input type="hidden" id="er-row" />
+ <div class="form-group"><label>Exploitation</label><input type="text" id="er-exploitation" disabled /></div>
+ <div class="row2">
+ <div class="form-group"><label>Statut action</label><select id="er-statut"><option>À faire</option><option>En cours</option><option>Fait</option></select></div>
+ <div class="form-group"><label>Date relance prévue</label><input type="date" id="er-date_relance" /></div>
+ </div>
+ <div class="form-group"><label>Action suivante</label><input type="text" id="er-action" /></div>
+ <div class="form-group"><label>Notes</label><input type="text" id="er-notes" /></div>
+ <button class="btn-submit" onclick="submitEditRelance()">Enregistrer la modification →</button>
+ <div class="toast" id="toast-edit-relance"></div>
+ </div>
+</div>
+
+<script>
+// ⚠️ Vérifie que cette URL correspond bien à ton déploiement Apps Script actuel
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwMx4KbkBLjMQJ2WNssXDGnUD-p0RaP9LNIaw_c_9V-kzwZcGOemv_mv0sRdOdgAwb0/exec";
+
+let allClients = [];
+let allDevis = [];
+let allRelances = [];
+let modifierType = 'devis';
+
+// Catalogue produits Phytograin (nom, prix achat HT, prix vente HT)
+const PRODUCTS = [
+["ACIFIA 1L",24.00,16.72],["ACTIFLOW MN S60 5L",30.00,6.97],["ACTIV S 5L",9.50,3.20],
+["ADELE 10L",9.80,3.80],["AGROLEAF LIQ BOOSTER 25-0-0+2MGO+OLIGOS 10L",4.20,2.14],
+["AGROLEAF LIQ BOOSTER 25-0-0+2MGO+OLIGOS 1000L",3.70,1.72],["AGROLUTION PH LOW 25KG",4.20,3.51],
+["AGROMASTER START MINI 8.32-0+5MGO+9SO3+OEN 25KG",3.90,2.62],["AGROMASTER START MINI 12-44-0+SSO3 25KG",4.20,1.20],
+["ALE UP 5L",63.00,36.00],["AMIFOL K 10L",7.92,3.51],["AMO 03-09 1L",45.00,34.90],
+["ARMONIKA 10L",10.00,6.25],["ARVOR 10L",10.90,4.85],["B210 (BORE 100% OCTABORATE) 10KG",4.79,3.10],
+["BIFAST 10L",3.50,2.10],["BLACKJACK 5L",13.50,7.29],["BOUKEL 5KG",11.80,11.24],
+["CARPOES 1KG",115.00,99.04],["CHELAL ALGAL LIQUIDE 5L",15.90,10.80],["CHELAL B 5L",16.21,11.55],
+["CHELAL BMO 5L",16.50,11.12],["CHELAL CU 5L",16.10,11.60],["CHELAL FE 5L",24.50,17.38],
+["CHELAL MN 5L",17.90,12.70],["CHELAL MO 1KG",49.00,35.00],["CHELAL OMNICAL 5L",18.90,13.60],
+["CHELAL ZN",17.67,10.86],["CHELONIA B 10L",11.87,5.05],["CHELONIA BMO 10L",14.75,5.45],
+["CUPRALIN COC38 SC 380GR",16.00,7.14],["CUPRIN 20L",14.15,4.12],["CUIVROL PLUS 5L",11.21,7.86],
+["EPSO TOP 25KG",0.70,0.35],["EPSO COMBITOP ALTERN'AGRI",1.20,0.686],["ESTIVE 10L",6.54,6.23],
+["EXPONAN 10L",12.00,5.75],["EXTRA AQUA CU 10L",12.93,6.53],["FERTIGOFOL 4,2,7 BIO 10L",6.90,3.55],
+["FINAL EKO 5KG",8.60,4.59],["FIXA ZINC 10L",7.00,2.75],["FONGIBACTER 5KG",210.00,103.32],
+["FULL MAX 1L",24.92,12.51],["FULVACTIV 10L",4.90,1.91],["HANEIA 20L (SILICE PURE)",30.00,21.21],
+["HELIOSOUFRE 10L",6.70,4.73],["HERBISTOP 5L (ACIDE PELARGONIQUE)",11.52,8.48],["HOGO 2,5KG",39.00,17.53],
+["HUILE VEGETALE KALEA 20L",3.60,2.65],["HUMACTIV 10L",3.80,1.90],["HUMACTIV 20L",3.80,1.90],
+["HUMACTIV 1000L",3.80,1.71],["HURRICANE 3L",22.00,18.74],["HYDROMAG 500 10L",8.00,4.65],
+["KADOR 10L",7.60,3.30],["K FORCE 10L",7.50,3.20],["KOUROS 5L",28.88,15.90],
+["MAGPHOS K 10L",10.50,3.66],["MAGTRAC 130 10L",6.00,2.11],["MANCUSO 10L",9.80,4.90],
+["MEGAFOL 10L",16.50,7.45],["MICROSALIS BACT 10KG",3.39,1.95],["MINI FERTILISANT 12/25/0 25KG",2.60,1.23],
+["MINI FERTILISANT 12/25/0 B8600KG",2.60,1.18],["MOLYTRAC 250 1L",87.00,56.43],["MN 150 S 10L",1.73,1.13],
+["NEUTRAL OPTIMA 1L",20.00,12.55],["NITROBACTER 1KG",180.00,76.00],["NOVA NS 10L",3.85,2.23],
+["NOVA NS 1000L",3.75,2.09],["NOVACHEL CU 93 10L",12.93,6.29],["NOVAGREEN 10L",14.00,7.34],
+["NUTRIAZONE CUVE 1000L",2.00,1.80],["NUTRIAZONE 20L",2.50,2.09],["NUTRIKIK SK 20L",7.50,2.30],
+["OPTIMA LEAF CU 10L",15.00,6.35],["OPTIMA LEAF K 10L",8.00,4.12],["ORGAFORM BIO 2-18-5 20KG",3.45,1.97],
+["PENNTHIOL RAINFREE 10L",6.38,3.42],["PENTRA 1L",27.00,15.69],["PENTRA 5L",26.55,14.31],
+["PHOSAMCO 10L",6.00,2.75],["PHOSPHOBACTER 1KG",190.00,81.00],["PHYDEAL 5L",16.32,7.80],
+["PHYLGREEN 10L",20.00,9.76],["PHYLGREEN BMO",8.77,5.89],["PIXIES EN 5L",24.90,13.49],
+["PIXIES EN 1L",24.90,14.22],["PK TRICHOLLUS 2KG",340.00,145.00],["PNF 19 PLUS",27.00,11.90],
+["L19 PLUS",27.00,12.90],["POLY ACTIV ZN 10L",1.80,1.55],["POLY ACTIV B 10L",3.89,2.66],
+["POLYACTIV BMO 10L",4.20,3.24],["POLYACTIV MN 10L",8.40,1.90],["PRIMOSTAR FUSION 10KG",3.39,1.94],
+["PRO CLEAN 2 10KG",6.80,2.30],["PYGMALION 10L",11.30,7.10],["QUIKON 1L",350.00,156.50],
+["RADIFARM 1L",25.00,18.46],["RHIZODERMA 10L",6.00,3.88],["RHIZOFIX RF 40 1L",111.00,45.00],
+["SEIKU 10L",9.80,3.84],["SEL RAFFINE 25KG",0.70,0.31],["SILZAN 10L",8.60,5.09],
+["SMARTFOIL 10L",10.50,4.65],["TALISMAN R100 10L",7.00,3.59],["TEPROSYN NP ZN 10L",9.00,8.13],
+["THIOPRON RAINFREE 10L",6.35,3.00],["THIO SUL 1000L",0.75,0.51],["TOPLEVEE 20L",48.75,16.02],
+["TRICHOGRAMMES BIO",41.50,31.91],["TURBO ROOT 10L",9.00,4.15],["UNIBORE 10L",2.50,2.35],
+["VIXERAN 250GR",195.00,101.33]
+];
+
+fetch(SCRIPT_URL + '?type=clients').then(r=>r.json()).then(d=>{ allClients = d; }).catch(()=>{});
+fetch(SCRIPT_URL + '?type=devis').then(r=>r.json()).then(d=>{ allDevis = d; }).catch(()=>{});
+fetch(SCRIPT_URL + '?type=relances').then(r=>r.json()).then(d=>{ allRelances = d; }).catch(()=>{});
+
+document.getElementById('d-date_devis').valueAsDate = new Date();
+document.getElementById('c-date_contact').valueAsDate = new Date();
+
+let lineCount = 0;
+function addProductLine() {
+ lineCount++;
+ const id = lineCount;
+ const div = document.createElement('div');
+ div.className = 'product-line';
+ div.id = 'line-' + id;
+ div.innerHTML = `
+ ${id > 1 ? `<button type="button" class="btn-remove-line" onclick="removeProductLine(${id})">×</button>` : ''}
+ <div class="form-group">
+ <label>Produit</label>
+ <div class="autocomplete-wrapper">
+ <input type="text" id="line-${id}-produit" placeholder="Tapez pour chercher dans le tarif..." oninput="filterProductList(${id})" onblur="hideProductListDelayed(${id})" autocomplete="off" />
+ <div class="autocomplete-list" id="line-${id}-list" style="display:none;"></div>
+ </div>
+ </div>
+ <div class="row3">
+ <div class="form-group"><label>Quantité</label><input type="number" id="line-${id}-qte" placeholder="150" oninput="calcLine(${id})" /></div>
+ <div class="form-group"><label>Unité</label><select id="line-${id}-unite"><option>t</option><option>kg</option><option>L</option><option>lot</option><option>u</option></select></div>
+ <div class="form-group"><label>Marge</label><div class="line-marge marge-warn" id="line-${id}-marge">— %</div></div>
+ </div>
+ <div class="row2">
+ <div class="form-group"><label>Prix achat HT (€)</label><input type="number" step="0.01" id="line-${id}-prix_achat" placeholder="38.00" oninput="calcLine(${id})" /></div>
+ <div class="form-group"><label>Prix vente HT (€)</label><input type="number" step="0.01" id="line-${id}-prix_vente" placeholder="52.00" oninput="calcLine(${id})" /></div>
+ </div>
+ `;
+ document.getElementById('lines-container').appendChild(div);
+}
+
+function filterProductList(id) {
+ const q = document.getElementById(`line-${id}-produit`).value.toLowerCase();
+ const list = document.getElementById(`line-${id}-list`);
+ if (!q) { list.style.display = 'none'; return; }
+ const filtered = PRODUCTS.filter(p => p[0].toLowerCase().includes(q)).slice(0, 8);
+ if (!filtered.length) { list.style.display = 'none'; return; }
+ list.innerHTML = filtered.map(p =>
+ `<div class="autocomplete-item" onmousedown="selectProduct(${id},'${p[0].replace(/'/g,"\\'")}',${p[1]},${p[2]})">
+ ${p[0]} <span>Achat ${p[1].toFixed(2)} € · Vente ${p[2].toFixed(2)} €</span>
+ </div>`
+ ).join('');
+ list.style.display = 'block';
+}
+
+function selectProduct(id, name, achat, vente) {
+ document.getElementById(`line-${id}-produit`).value = name;
+ document.getElementById(`line-${id}-prix_achat`).value = achat;
+ document.getElementById(`line-${id}-prix_vente`).value = vente;
+ document.getElementById(`line-${id}-list`).style.display = 'none';
+ calcLine(id);
+}
+
+function hideProductListDelayed(id) {
+ setTimeout(() => { const l = document.getElementById(`line-${id}-list`); if (l) l.style.display = 'none'; }, 200);
+}
+
+function removeProductLine(id) {
+ const el = document.getElementById('line-' + id);
+ if (el) el.remove();
+ updateTotal();
+}
+
+function calcLine(id) {
+ const qte = parseFloat(document.getElementById(`line-${id}-qte`).value) || 0;
+ const achat = parseFloat(document.getElementById(`line-${id}-prix_achat`).value) || 0;
+ const vente = parseFloat(document.getElementById(`line-${id}-prix_vente`).value) || 0;
+ const marge = vente > 0 ? ((vente - achat) / vente * 100) : 0;
+ const margeEl = document.getElementById(`line-${id}-marge`);
+ if (vente > 0 && achat > 0) {
+ margeEl.textContent = marge.toFixed(1) + ' %';
+ margeEl.className = 'line-marge ' + (marge >= 35 ? 'marge-ok' : marge >= 20 ? 'marge-warn' : 'marge-bad');
+ } else {
+ margeEl.textContent = '— %';
+ margeEl.className = 'line-marge marge-warn';
+ }
+ updateTotal();
+}
+
+function updateTotal() {
+ const lines = document.querySelectorAll('.product-line');
+ let total = 0;
+ lines.forEach(l => {
+ const id = l.id.replace('line-', '');
+ const qte = parseFloat(document.getElementById(`line-${id}-qte`)?.value) || 0;
+ const vente = parseFloat(document.getElementById(`line-${id}-prix_vente`)?.value) || 0;
+ total += qte * vente;
+ });
+ document.getElementById('d-total-vente').textContent = 'Total vente HT : ' + (total > 0 ? total.toLocaleString('fr-FR', {minimumFractionDigits:2}) + ' €' : '— €');
+}
+
+function collectProductLines() {
+ const lines = [];
+ document.querySelectorAll('.product-line').forEach(l => {
+ const id = l.id.replace('line-', '');
+ const qte = parseFloat(document.getElementById(`line-${id}-qte`).value) || 0;
+ const achat = parseFloat(document.getElementById(`line-${id}-prix_achat`).value) || 0;
+ const vente = parseFloat(document.getElementById(`line-${id}-prix_vente`).value) || 0;
+ const marge = vente > 0 ? ((vente - achat) / vente * 100).toFixed(1) + ' %' : '';
+ lines.push({
+ produit: document.getElementById(`line-${id}-produit`).value,
+ qte: qte,
+ unite: document.getElementById(`line-${id}-unite`).value,
+ prix_achat: achat.toFixed(2) + ' €',
+ prix_vente: vente.toFixed(2) + ' €',
+ montant_achat: (qte*achat).toFixed(2) + ' €',
+ montant_vente: (qte*vente).toFixed(2) + ' €',
+ marge: marge
+ });
+ });
+ return lines;
+}
+
+addProductLine(); // une ligne par défaut au chargement
+
+function switchTab(tab, btn) {
+ document.querySelectorAll('.tabs .tab').forEach(t => t.classList.remove('active'));
+ btn.classList.add('active');
+ ['devis','client','modifier'].forEach(s => document.getElementById('section-'+s).classList.add('section-hidden'));
+ document.getElementById('section-' + tab).classList.remove('section-hidden');
+}
+
+function switchModifierType(type) {
+ modifierType = type;
+ document.getElementById('subtab-devis').classList.toggle('active', type==='devis');
+ document.getElementById('subtab-relance').classList.toggle('active', type==='relance');
+ document.getElementById('m-search').value = '';
+ document.getElementById('modifier-list').style.display = 'none';
+ document.getElementById('edit-devis').classList.add('section-hidden');
+ document.getElementById('edit-relance').classList.add('section-hidden');
+ document.getElementById('modifier-hint').style.display = 'block';
+}
+
+function filterClients() {
+ const q = document.getElementById('d-client-search').value.toLowerCase();
+ const list = document.getElementById('client-list');
+ if (!q) { list.style.display = 'none'; return; }
+ const filtered = allClients.filter(c =>
+ (c.nom && c.nom.toLowerCase().includes(q)) ||
+ (c.exploitation && c.exploitation.toLowerCase().includes(q)) ||
+ (c.id && c.id.toLowerCase().includes(q))
+ );
+ if (!filtered.length) { list.style.display = 'none'; return; }
+ list.innerHTML = filtered.map(c =>
+ `<div class="autocomplete-item" onmousedown="selectClient('${c.id}','${c.exploitation}','${c.nom || ''}')">
+ ${c.exploitation} <span>${c.id} — ${c.nom || ''}</span>
+ </div>`
+ ).join('');
+ list.style.display = 'block';
+}
+
+function selectClient(id, exploitation, nom) {
+ document.getElementById('d-client-search').value = exploitation + (nom ? ' — ' + nom : '');
+ document.getElementById('d-id_client').value = id;
+ document.getElementById('d-exploitation').value = exploitation;
+ document.getElementById('client-list').style.display = 'none';
+}
+
+function hideListDelayed() {
+ setTimeout(() => { document.getElementById('client-list').style.display = 'none'; }, 200);
+}
+
+function calcEdit() {
+ const qte = parseFloat(document.getElementById('ed-qte').value) || 0;
+ const achat = parseFloat(document.getElementById('ed-prix_achat').value) || 0;
+ const vente = parseFloat(document.getElementById('ed-prix_vente').value) || 0;
+ const marge = vente > 0 ? ((vente - achat) / vente * 100) : 0;
+ const margeEl = document.getElementById('ed-marge');
+ if (vente > 0 && achat > 0) {
+ margeEl.textContent = marge.toFixed(1) + ' %';
+ margeEl.className = 'marge-display ' + (marge >= 35 ? 'marge-ok' : marge >= 20 ? 'marge-warn' : 'marge-bad');
+ } else {
+ margeEl.textContent = '— %';
+ margeEl.className = 'marge-display marge-warn';
+ }
+}
+
+function showToast(id, msg, type) {
+ const t = document.getElementById(id);
+ t.textContent = msg;
+ t.className = 'toast ' + type;
+ setTimeout(() => t.className = 'toast', 4000);
+}
+
+async function submitDevis() {
+ const btn = document.querySelector('#section-devis .btn-submit');
+ const lines = collectProductLines();
+ if (!lines.length) { showToast('toast-devis', '❌ Ajoute au moins un produit', 'error'); return; }
+ btn.disabled = true; btn.textContent = 'Envoi…';
+ const data = {
+ action: 'create_multi', sheet: "Devis",
+ numero: document.getElementById('d-numero').value,
+ id_client: document.getElementById('d-id_client').value,
+ exploitation: document.getElementById('d-exploitation').value,
+ date_devis: document.getElementById('d-date_devis').value,
+ statut: document.getElementById('d-statut').value,
+ date_relance: document.getElementById('d-date_relance').value,
+ notes: document.getElementById('d-notes').value,
+ lines: lines
+ };
+ try {
+ await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+ showToast('toast-devis', `✅ Devis ajouté (${lines.length} produit(s)) !`, 'success');
+ } catch(e) { showToast('toast-devis', '❌ Erreur : ' + e.message, 'error'); }
+ btn.disabled = false; btn.textContent = 'Ajouter dans Sheets →';
+}
+
+async function submitClient() {
+ const btn = document.querySelector('#section-client .btn-submit');
+ btn.disabled = true; btn.textContent = 'Envoi…';
+ const data = {
+ action: 'create', sheet: "Clients",
+ id_client: document.getElementById('c-id_client').value,
+ nom: document.getElementById('c-nom').value,
+ exploitation: document.getElementById('c-exploitation').value,
+ telephone: document.getElementById('c-telephone').value,
+ email: document.getElementById('c-email').value,
+ commune: document.getElementById('c-commune').value,
+ surface: document.getElementById('c-surface').value,
+ cultures: document.getElementById('c-cultures').value,
+ statut: document.getElementById('c-statut').value,
+ source: document.getElementById('c-source').value,
+ date_contact: document.getElementById('c-date_contact').value,
+ notes: document.getElementById('c-notes').value
+ };
+ try {
+ await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+ showToast('toast-client', '✅ Client ajouté dans Sheets !', 'success');
+ } catch(e) { showToast('toast-client', '❌ Erreur : ' + e.message, 'error'); }
+ btn.disabled = false; btn.textContent = 'Ajouter dans Sheets →';
+}
+
+// ---------- MODIFIER ----------
+
+function filterModifierList() {
+ const q = document.getElementById('m-search').value.toLowerCase();
+ const list = document.getElementById('modifier-list');
+ document.getElementById('edit-devis').classList.add('section-hidden');
+ document.getElementById('edit-relance').classList.add('section-hidden');
+ if (!q) { list.style.display = 'none'; return; }
+
+ const source = modifierType === 'devis' ? allDevis : allRelances;
+ const filtered = source.filter(r => {
+ const hay = modifierType === 'devis'
+ ? [r.numero, r.exploitation, r.produit].join(' ').toLowerCase()
+ : [r.exploitation, r.action_suivante].join(' ').toLowerCase();
+ return hay.includes(q);
+ }).slice(0, 15);
+
+ if (!filtered.length) { list.style.display = 'none'; return; }
+ list.innerHTML = filtered.map((r,i) => {
+ const label = modifierType === 'devis'
+ ? `${r.numero} — ${r.exploitation} <span>${r.produit||''} · ${r.statut||''}</span>`
+ : `${r.exploitation} <span>${r.action_suivante||''} · ${r.statut_action||''}</span>`;
+ return `<div class="autocomplete-item" onmousedown="loadForEdit(${r.row})">${label}</div>`;
+ }).join('');
+ list.style.display = 'block';
+}
+
+function loadForEdit(rowNum) {
+ document.getElementById('modifier-list').style.display = 'none';
+ document.getElementById('modifier-hint').style.display = 'none';
+ if (modifierType === 'devis') {
+ const r = allDevis.find(x => x.row === rowNum);
+ if (!r) return;
+ document.getElementById('ed-row').value = r.row;
+ document.getElementById('ed-numero').value = r.numero || '';
+ document.getElementById('ed-statut').value = r.statut || 'Proposition';
+ document.getElementById('ed-date_relance').value = toInputDate_(r.date_relance);
+ document.getElementById('ed-qte').value = r.qte || '';
+ document.getElementById('ed-prix_achat').value = parseFloat(String(r.prix_achat).replace(',','.')) || '';
+ document.getElementById('ed-prix_vente').value = parseFloat(String(r.prix_vente).replace(',','.')) || '';
+ document.getElementById('ed-notes').value = r.notes || '';
+ calcEdit();
+ document.getElementById('edit-devis').classList.remove('section-hidden');
+ } else {
+ const r = allRelances.find(x => x.row === rowNum);
+ if (!r) return;
+ document.getElementById('er-row').value = r.row;
+ document.getElementById('er-exploitation').value = r.exploitation || '';
+ document.getElementById('er-statut').value = r.statut_action || 'À faire';
+ document.getElementById('er-date_relance').value = toInputDate_(r.date_relance_prevue);
+ document.getElementById('er-action').value = r.action_suivante || '';
+ document.getElementById('er-notes').value = r.notes || '';
+ document.getElementById('edit-relance').classList.remove('section-hidden');
+ }
+}
+
+// Convertit une date affichée dd/MM/yyyy en yyyy-MM-dd pour un input date
+function toInputDate_(str) {
+ if (!str) return '';
+ const parts = String(str).split('/');
+ if (parts.length !== 3) return '';
+ return `${parts[2]}-${parts[1]}-${parts[0]}`;
+}
+
+async function submitEditDevis() {
+ const btn = document.querySelector('#edit-devis .btn-submit');
+ btn.disabled = true; btn.textContent = 'Envoi…';
+ const qte = parseFloat(document.getElementById('ed-qte').value) || 0;
+ const achat = parseFloat(document.getElementById('ed-prix_achat').value) || 0;
+ const vente = parseFloat(document.getElementById('ed-prix_vente').value) || 0;
+ const marge = vente > 0 ? ((vente - achat) / vente * 100).toFixed(1) + ' %' : '';
+ const data = {
+ action: 'update', sheet: 'Devis',
+ row: parseInt(document.getElementById('ed-row').value, 10),
+ fields: {
+ 'Statut devis': document.getElementById('ed-statut').value,
+ 'Date relance': document.getElementById('ed-date_relance').value,
+ 'Qté': qte,
+ 'Prix Achat HT': achat.toFixed(2) + ' €',
+ 'Prix Vente HT': vente.toFixed(2) + ' €',
+ 'Montant Achat HT': (qte*achat).toFixed(2) + ' €',
+ 'Montant Vente HT': (qte*vente).toFixed(2) + ' €',
+ 'Marge %': marge,
+ 'Notes': document.getElementById('ed-notes').value
+ }
+ };
+ try {
+ await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+ showToast('toast-edit-devis', '✅ Devis mis à jour !', 'success');
+ } catch(e) { showToast('toast-edit-devis', '❌ Erreur : ' + e.message, 'error'); }
+ btn.disabled = false; btn.textContent = 'Enregistrer la modification →';
+}
+
+async function submitEditRelance() {
+ const btn = document.querySelector('#edit-relance .btn-submit');
+ btn.disabled = true; btn.textContent = 'Envoi…';
+ const data = {
+ action: 'update', sheet: 'Relances',
+ row: parseInt(document.getElementById('er-row').value, 10),
+ fields: {
+ 'Statut action': document.getElementById('er-statut').value,
+ 'Date relance prévue': document.getElementById('er-date_relance').value,
+ 'Action suivante': document.getElementById('er-action').value,
+ 'Notes': document.getElementById('er-notes').value
+ }
+ };
+ try {
+ await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+ showToast('toast-edit-relance', '✅ Relance mise à jour !', 'success');
+ } catch(e) { showToast('toast-edit-relance', '❌ Erreur : ' + e.message, 'error'); }
+ btn.disabled = false; btn.textContent = 'Enregistrer la modification →';
+}
+</script>
+</body>
+</html>
